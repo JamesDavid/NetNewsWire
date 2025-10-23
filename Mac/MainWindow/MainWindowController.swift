@@ -397,7 +397,7 @@ final class MainWindowController : NSWindowController, NSUserInterfaceValidation
 	}
 
 	@IBAction func toggleArticleExtractor(_ sender: Any?) {
-		
+
 		guard let currentLink = currentLink, let article = oneSelectedArticle else {
 			return
 		}
@@ -405,12 +405,12 @@ final class MainWindowController : NSWindowController, NSUserInterfaceValidation
 		defer {
 			makeToolbarValidate()
 		}
-		
+
 		if articleExtractor?.state == .failedToParse {
 			startArticleExtractorForCurrentLink()
 			return
 		}
-		
+
 		guard articleExtractor?.state != .processing else {
 			articleExtractor?.cancel()
 			articleExtractor = nil
@@ -418,13 +418,13 @@ final class MainWindowController : NSWindowController, NSUserInterfaceValidation
 			detailViewController?.setState(DetailState.article(article, nil), mode: timelineSourceMode)
 			return
 		}
-		
+
 		guard !isShowingExtractedArticle else {
 			isShowingExtractedArticle = false
 			detailViewController?.setState(DetailState.article(article, nil), mode: timelineSourceMode)
 			return
 		}
-		
+
 		if let articleExtractor = articleExtractor, let extractedArticle = articleExtractor.article {
 			if currentLink == articleExtractor.articleLink {
 				isShowingExtractedArticle = true
@@ -434,7 +434,14 @@ final class MainWindowController : NSWindowController, NSUserInterfaceValidation
 		} else {
 			startArticleExtractorForCurrentLink()
 		}
-		
+
+	}
+
+	@IBAction func addToReadingQueue(_ sender: Any?) {
+		guard let article = oneSelectedArticle else {
+			return
+		}
+		TextToSpeechManager.shared.addToQueue(article: article)
 	}
 
 	@IBAction func markAllAsReadAndGoToNextUnread(_ sender: Any?) {
@@ -764,6 +771,7 @@ extension NSToolbarItem.Identifier {
 	static let share = NSToolbarItem.Identifier("share")
 	static let articleThemeMenu = NSToolbarItem.Identifier("articleThemeMenu")
 	static let cleanUp = NSToolbarItem.Identifier("cleanUp")
+	static let addToReadingQueue = NSToolbarItem.Identifier("addToReadingQueue")
 }
 
 extension MainWindowController: NSToolbarDelegate {
@@ -845,6 +853,11 @@ extension MainWindowController: NSToolbarDelegate {
 			let title = NSLocalizedString("Clean Up", comment: "Clean Up")
 			return buildToolbarButton(.cleanUp, title, AppAssets.cleanUpImage, "cleanUp:")
 
+		case .addToReadingQueue:
+			let title = NSLocalizedString("Listen", comment: "Listen")
+			let icon = NSImage(systemSymbolName: "headphones", accessibilityDescription: title)!
+			return buildToolbarButton(.addToReadingQueue, title, icon, "addToReadingQueue:")
+
 		default:
 			break
 		}
@@ -870,7 +883,8 @@ extension MainWindowController: NSToolbarDelegate {
 			.share,
 			.articleThemeMenu,
 			.search,
-			.cleanUp
+			.cleanUp,
+			.addToReadingQueue
 		]
 	}
 
@@ -888,6 +902,7 @@ extension MainWindowController: NSToolbarDelegate {
 			.markStar,
 			.nextUnread,
 			.readerView,
+			.addToReadingQueue,
 			.share,
 			.openInBrowser,
 			.flexibleSpace,

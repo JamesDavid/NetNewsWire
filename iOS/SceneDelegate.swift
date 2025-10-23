@@ -37,10 +37,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 		coordinator = SceneCoordinator(rootSplitViewController: rootViewController)
 		rootViewController.coordinator = coordinator
 		rootViewController.delegate = coordinator
-		
+
 		coordinator.restoreWindowState(session.stateRestorationActivity)
 
 		updateUserInterfaceStyle()
+
+		// Initialize text-to-speech mini player
+		_ = TextToSpeechMiniPlayerViewController.shared
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserInterfaceColorPaletteDidUpdate(_:)), name: .userInterfaceColorPaletteDidUpdate, object: AppDefaults.self)
 

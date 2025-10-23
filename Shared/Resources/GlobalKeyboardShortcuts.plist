@@ -174,5 +174,13 @@
 		<key>action</key>
 		<string>openInBrowserUsingOppositeOfSettings:</string>
 	</dict>
+	<dict>
+		<key>title</key>
+		<string>Add to Reading Queue</string>
+		<key>key</key>
+		<string>h</string>
+		<key>action</key>
+		<string>addToReadingQueue:</string>
+	</dict>
 </array>
 </plist>

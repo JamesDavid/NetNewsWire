@@ -79,6 +79,12 @@ final class WebViewController: UIViewController {
 		configureTopShowBarsView()
 		configureBottomShowBarsView()
 
+		// Add pull-down gesture for adding to reading queue
+		let pullDownGesture = UISwipeGestureRecognizer(target: self, action: #selector(handlePullDownGesture(_:)))
+		pullDownGesture.direction = .down
+		pullDownGesture.numberOfTouchesRequired = 1
+		view.addGestureRecognizer(pullDownGesture)
+
 		loadWebView()
 	}
 
@@ -104,6 +110,15 @@ final class WebViewController: UIViewController {
 
 	@objc func showBars(_ sender: Any) {
 		showBars()
+	}
+
+	@objc func handlePullDownGesture(_ gesture: UISwipeGestureRecognizer) {
+		guard let article = article else { return }
+		TextToSpeechManager.shared.addToQueue(article: article)
+
+		// Provide haptic feedback
+		let generator = UINotificationFeedbackGenerator()
+		generator.notificationOccurred(.success)
 	}
 
 	// MARK: API

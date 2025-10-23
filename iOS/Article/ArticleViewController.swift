@@ -42,7 +42,16 @@ final class ArticleViewController: UIViewController {
 		button.setImage(AppAssets.articleExtractorOff, for: .normal)
 		return button
 	}()
-	
+
+	private var addToReadingQueueButton: UIButton = {
+		let button = UIButton(type: .system)
+		button.frame = CGRect(x: 0, y: 0, width: 44.0, height: 44.0)
+		let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)
+		let image = UIImage(systemName: "headphones", withConfiguration: config)
+		button.setImage(image, for: .normal)
+		return button
+	}()
+
 	weak var coordinator: SceneCoordinator!
 	
 	private let poppableDelegate = PoppableGestureRecognizerDelegate()
@@ -102,6 +111,9 @@ final class ArticleViewController: UIViewController {
 		
 		articleExtractorButton.addTarget(self, action: #selector(toggleArticleExtractor(_:)), for: .touchUpInside)
 		toolbarItems?.insert(UIBarButtonItem(customView: articleExtractorButton), at: 6)
+
+		addToReadingQueueButton.addTarget(self, action: #selector(addToReadingQueue(_:)), for: .touchUpInside)
+		toolbarItems?.insert(UIBarButtonItem(customView: addToReadingQueueButton), at: 7)
 		
 		if let parentNavController = navigationController?.parent as? UINavigationController {
 			poppableDelegate.navigationController = parentNavController
@@ -283,7 +295,12 @@ final class ArticleViewController: UIViewController {
 	@IBAction func toggleArticleExtractor(_ sender: Any) {
 		currentWebViewController?.toggleArticleExtractor()
 	}
-	
+
+	@IBAction func addToReadingQueue(_ sender: Any) {
+		guard let article = article else { return }
+		TextToSpeechManager.shared.addToQueue(article: article)
+	}
+
 	@IBAction func nextUnread(_ sender: Any) {
 		coordinator.selectNextUnread()
 	}
