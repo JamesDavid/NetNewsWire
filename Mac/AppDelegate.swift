@@ -232,9 +232,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSUserInterfaceValidat
 		refreshTimer = AccountRefreshTimer()
 		syncTimer = ArticleStatusSyncTimer()
 
-		// Initialize text-to-speech mini player
-		_ = TextToSpeechMiniPlayerWindowController.shared
-		
 		UNUserNotificationCenter.current().requestAuthorization(options:[.badge]) { (granted, error) in }
 
 		UNUserNotificationCenter.current().getNotificationSettings { (settings) in

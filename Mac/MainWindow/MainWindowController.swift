@@ -45,6 +45,9 @@ final class MainWindowController : NSWindowController, NSUserInterfaceValidation
 	private var sidebarViewController: SidebarViewController?
 	private var timelineContainerViewController: TimelineContainerViewController?
 	private var detailViewController: DetailViewController?
+	private var ttsQueueViewController: TextToSpeechQueueViewController?
+	private var ttsQueueSplitViewItem: NSSplitViewItem?
+	private let ttsPlayerToolbarView = TextToSpeechPlayerToolbarView(frame: NSRect(x: 0, y: 0, width: 300, height: 32))
 	private var currentSearchField: NSSearchField? = nil
 	private let articleThemeMenuToolbarItem = NSMenuToolbarItem(itemIdentifier: .articleThemeMenu)
 	private var searchString: String? = nil
@@ -92,6 +95,14 @@ final class MainWindowController : NSWindowController, NSUserInterfaceValidation
 		timelineContainerViewController!.delegate = self
 
 		detailViewController = splitViewController?.splitViewItems[2].viewController as? DetailViewController
+
+		// Setup TTS queue panel
+		setupTTSQueuePanel()
+
+		// Setup TTS notifications
+		NotificationCenter.default.addObserver(self, selector: #selector(ttsQueueDidChange), name: .TextToSpeechQueueDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(ttsPlaybackStateDidChange), name: .TextToSpeechPlaybackStateDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(ttsDidStartArticle), name: .TextToSpeechDidStartArticle, object: nil)
 
 		NotificationCenter.default.addObserver(self, selector: #selector(refreshProgressDidChange(_:)), name: .AccountRefreshDidBegin, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(refreshProgressDidChange(_:)), name: .AccountRefreshDidFinish, object: nil)
@@ -772,6 +783,8 @@ extension NSToolbarItem.Identifier {
 	static let articleThemeMenu = NSToolbarItem.Identifier("articleThemeMenu")
 	static let cleanUp = NSToolbarItem.Identifier("cleanUp")
 	static let addToReadingQueue = NSToolbarItem.Identifier("addToReadingQueue")
+	static let ttsPlayer = NSToolbarItem.Identifier("ttsPlayer")
+	static let toggleTTSQueue = NSToolbarItem.Identifier("toggleTTSQueue")
 }
 
 extension MainWindowController: NSToolbarDelegate {
@@ -858,6 +871,19 @@ extension MainWindowController: NSToolbarDelegate {
 			let icon = NSImage(systemSymbolName: "headphones", accessibilityDescription: title)!
 			return buildToolbarButton(.addToReadingQueue, title, icon, "addToReadingQueue:")
 
+		case .ttsPlayer:
+			let toolbarItem = NSToolbarItem(itemIdentifier: .ttsPlayer)
+			toolbarItem.view = ttsPlayerToolbarView
+			toolbarItem.label = "Playback"
+			toolbarItem.toolTip = "Text-to-Speech Playback"
+			toolbarItem.visibilityPriority = .high
+			return toolbarItem
+
+		case .toggleTTSQueue:
+			let title = NSLocalizedString("Reading Queue", comment: "Reading Queue")
+			let icon = NSImage(systemSymbolName: "list.bullet", accessibilityDescription: title)!
+			return buildToolbarButton(.toggleTTSQueue, title, icon, "toggleTTSQueue:")
+
 		default:
 			break
 		}
@@ -884,7 +910,9 @@ extension MainWindowController: NSToolbarDelegate {
 			.articleThemeMenu,
 			.search,
 			.cleanUp,
-			.addToReadingQueue
+			.addToReadingQueue,
+			.ttsPlayer,
+			.toggleTTSQueue
 		]
 	}
 
@@ -906,6 +934,8 @@ extension MainWindowController: NSToolbarDelegate {
 			.share,
 			.openInBrowser,
 			.flexibleSpace,
+			.ttsPlayer,
+			.toggleTTSQueue,
 			.search
 		]
 	}
@@ -1432,6 +1462,58 @@ private extension MainWindowController {
 
 		articleThemeMenuToolbarItem.menu = articleThemeMenu
 		articleThemePopUpButton?.menu = articleThemeMenu
+	}
+
+	// MARK: - Text-to-Speech
+
+	func setupTTSQueuePanel() {
+		guard let splitView = splitViewController else { return }
+
+		// Create queue view controller
+		ttsQueueViewController = TextToSpeechQueueViewController()
+
+		// Create split view item
+		let queueSplitViewItem = NSSplitViewItem(viewController: ttsQueueViewController!)
+		queueSplitViewItem.minimumThickness = 200
+		queueSplitViewItem.maximumThickness = 400
+		queueSplitViewItem.canCollapse = true
+		queueSplitViewItem.isCollapsed = true // Start collapsed
+		ttsQueueSplitViewItem = queueSplitViewItem
+
+		// Add to split view
+		splitView.addSplitViewItem(queueSplitViewItem)
+
+		// Update player visibility based on queue state
+		updateTTSPlayerVisibility()
+	}
+
+	@IBAction func toggleTTSQueue(_ sender: Any?) {
+		guard let splitViewItem = ttsQueueSplitViewItem else { return }
+		splitViewItem.animator().isCollapsed = !splitViewItem.isCollapsed
+	}
+
+	func updateTTSPlayerVisibility() {
+		let hasQueueItems = TextToSpeechManager.shared.queueCount > 0
+
+		if let ttsPlayerItem = window?.toolbar?.items.first(where: { $0.itemIdentifier == .ttsPlayer }) {
+			// Update existing player
+			ttsPlayerToolbarView.updateState()
+		}
+
+		// Request toolbar validation to show/hide player item
+		makeToolbarValidate()
+	}
+
+	@objc func ttsQueueDidChange() {
+		updateTTSPlayerVisibility()
+	}
+
+	@objc func ttsPlaybackStateDidChange() {
+		ttsPlayerToolbarView.updateState()
+	}
+
+	@objc func ttsDidStartArticle() {
+		ttsPlayerToolbarView.updateState()
 	}
 
 }

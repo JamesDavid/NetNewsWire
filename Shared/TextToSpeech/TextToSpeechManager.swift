@@ -57,6 +57,10 @@ final class TextToSpeechManager: NSObject {
 		return queue.hasPrevious
 	}
 
+	func getQueueItems() -> [TextToSpeechQueueItem]? {
+		return queue.items.isEmpty ? nil : queue.items
+	}
+
 	override private init() {
 		super.init()
 		synthesizer.delegate = self

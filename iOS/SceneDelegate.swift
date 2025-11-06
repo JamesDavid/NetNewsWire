@@ -42,8 +42,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 		updateUserInterfaceStyle()
 
-		// Initialize text-to-speech mini player
-		_ = TextToSpeechMiniPlayerViewController.shared
+		// Setup TTS player bar
+		TextToSpeechPlayerManager.shared.setup(in: window!)
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserInterfaceColorPaletteDidUpdate(_:)), name: .userInterfaceColorPaletteDidUpdate, object: AppDefaults.self)
 
